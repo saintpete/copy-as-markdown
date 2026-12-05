@@ -10,7 +10,7 @@ jobs:
     name: Build and test
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Select the newest Xcode 26
         run: |
@@ -31,7 +31,7 @@ jobs:
       - name: Smoke-test the command-line tool
         run: .build/debug/cam Tests/MarkdownEngineTests/Fixtures/basic.html
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Copy-as-Markdown-ci-build
           path: build/Copy as Markdown.app
