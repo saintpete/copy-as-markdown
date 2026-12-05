@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode 26
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+          swift --version
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
+
+      - name: Build the app bundle
+        run: ARCH_FLAGS="--arch arm64" Scripts/build-app.sh
+
+      - name: Smoke-test the command-line tool
+        run: .build/debug/cam Tests/MarkdownEngineTests/Fixtures/basic.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Copy-as-Markdown-ci-build
+          path: build/Copy as Markdown.app
+          if-no-files-found: error

@@ -1,0 +1,163 @@
+# Copy as Markdown
+
+Right-click selected text in any Mac app and copy it as Markdown. Or paste whatever rich text is on your clipboard as Markdown. That is the whole app.
+
+- **No menu bar icon, no background process, no permissions.** It is a macOS Service. The system launches it when you pick the menu item, it converts, and it quits a minute later.
+- **Works where you copy from.** Safari, Chrome, Firefox, Mail, Notes, Pages, Word, Google Docs, GitHub, Slack in a browser: anything that puts HTML or rich text on the clipboard.
+- **GitHub-Flavored Markdown out.** Headings, bold, italic, strikethrough, links, images, inline code, fenced code blocks with language, nested lists, task lists, tables and block quotes.
+- **An optional clipboard shortcut** for apps that hide the Services menu. Still no permissions, still no icon.
+
+## Install
+
+### Download a build
+
+1. Download `Copy-as-Markdown-<version>.zip` from [Releases](https://github.com/saintpete/copy-as-markdown/releases) and unzip it.
+2. Move **Copy as Markdown.app** into `/Applications` or `~/Applications`.
+3. Open it once. Builds are not yet notarized, so macOS blocks the first launch: right-click the app, choose **Open**, and confirm. The settings window appears and the two menu items are now registered.
+
+### Build from source
+
+Needs Xcode 26 or newer (Swift 6.2+). There is no Xcode project; `swift build` is the build.
+
+```bash
+git clone https://github.com/saintpete/copy-as-markdown.git
+cd copy-as-markdown
+make install
+```
+
+`make install` builds a universal app, copies it to `~/Applications`, refreshes the Services menu and opens the settings window.
+
+## Use
+
+### Copy as Markdown
+
+Select text, right-click, choose **Services ▸ Copy as Markdown**. Paste anywhere with ⌘V.
+
+The default shortcut is ⇧⌘M. Change it in System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services ▸ Text. The settings window has a button that takes you there.
+
+### Paste as Markdown
+
+Copy something rich with ⌘C as usual. Click into any text field, right-click, choose **Services ▸ Paste as Markdown**. The clipboard is converted on the way in and your clipboard itself is left exactly as it was, so you can still paste the rich version elsewhere. If the clipboard holds only plain text, it is inserted unchanged.
+
+This covers the case where the *source* app does not offer Services but the destination does: copy from Slack, paste as Markdown into Bear.
+
+### Where the menu items appear
+
+macOS shows Services in apps built on its own text system: Safari, Chrome, Firefox, Mail, Notes, Pages, TextEdit, Xcode, BBEdit, Bear, iA Writer and most Mac apps. Third-party Services always live in the **Services** submenu; only Apple's own items get the top level of the context menu.
+
+Apps that draw their own context menus, which includes Slack, VS Code, Obsidian, Discord, Notion and most Electron apps, do not show Services when you right-click. Some of them still list Services under their application menu, and the Service shortcut works there when they do. For everything else, there is the clipboard shortcut.
+
+### The clipboard shortcut (optional)
+
+Open the app (Spotlight: *Copy as Markdown*) and turn on **Convert the clipboard to Markdown with a global shortcut**. The flow is then:
+
+1. ⌘C in any app
+2. ⌃⌥⌘M (or whatever you record in the settings window)
+3. ⌘V anywhere
+
+A short sound confirms the conversion; a beep means the clipboard held nothing rich to convert.
+
+While this is on, the app stays running in the background as a login item with no icon, because a process has to be alive to hear the shortcut. It uses the permission-free Carbon hotkey API, so it never asks for Accessibility or Input Monitoring. Turn it off and the app goes back to not running at all.
+
+## How the conversion works
+
+- **HTML is preferred** when the source app offers it. Browsers, Mail, Word, Slack and Google Docs all do.
+- **RTF and RTFD are the fallback** for Notes, Pages, TextEdit and other Cocoa apps. Rich text carries no semantics, so structure is inferred: headings from font size relative to the body text, lists from the paragraph's text lists, tables from text tables, code from monospaced fonts.
+- **Plain text passes through** unchanged.
+- The HTML path understands inline styles, so Google Docs' `font-weight:700` spans become bold and its `<b style="font-weight:normal">` wrapper does not. Hidden elements, scripts and styles are dropped. Images with `data:` sources are replaced by their alt text (a setting).
+- Output is GitHub-Flavored Markdown: ATX headings, `-` bullets, `*` emphasis, `**` strong, `~~` strikethrough, fenced code blocks with a language when the page named one, pipe tables whose first row is the header, and hard breaks as two trailing spaces. The markers and break style are settings.
+- Lost on purpose: colors, fonts, sizes, underlines, alignment, and images embedded inside RTFD (they have no address to link to).
+
+The conversion fixtures under `Tests/MarkdownEngineTests/Fixtures` show exactly what goes in and what comes out.
+
+## Settings
+
+Everything lives in `UserDefaults` under the bundle identifier `com.saintpete.CopyAsMarkdown`. Use the settings window or `defaults`:
+
+```bash
+defaults write com.saintpete.CopyAsMarkdown bulletMarker "*"
+```
+
+| Key | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `hotkeyEnabled` | `true` / `false` | `false` | Listen for the clipboard shortcut and run as a login item |
+| `KeyboardShortcuts_convertClipboard` | recorded in the window | ⌃⌥⌘M | The shortcut itself, stored by the KeyboardShortcuts package; the default is in `Sources/CopyAsMarkdown/HotkeyController.swift` |
+| `playSound` | `true` / `false` | `true` | Sound after a successful shortcut conversion |
+| `bulletMarker` | `-` `*` `+` | `-` | Bullet list marker |
+| `emphasisMarker` | `*` `_` | `*` | Italic marker |
+| `strongMarker` | `**` `__` | `**` | Bold marker |
+| `hardBreakStyle` | `twoSpaces` `backslash` | `twoSpaces` | How a `<br>` is written |
+| `dropDataURIImages` | `true` / `false` | `true` | Replace `data:` images with their alt text |
+
+Service shortcuts are not settings of this app. macOS owns them, under System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services.
+
+## Command line
+
+The same engine is available as a small tool, useful in scripts and for checking a conversion:
+
+```bash
+make cli
+cam page.html                 # HTML file to Markdown on stdout
+pbpaste | cam                 # whatever is on stdin, as HTML
+cam --clipboard               # print the clipboard as Markdown
+cam --clipboard --in-place    # rewrite the clipboard, like the shortcut does
+cam --bullet '*' --emphasis _ --breaks backslash page.html
+```
+
+## FAQ
+
+**Why isn't it at the top level of the right-click menu?**
+macOS does not let third-party apps put items there. Services is the only sanctioned extension point for every app's context menu, and third-party Services go in the Services submenu. The upside is that nothing has to run in the background and nothing needs a permission.
+
+**Why not right ⌘ + C?**
+Telling the right ⌘ key from the left one needs an event tap, and acting on the live selection needs synthetic keystrokes. Both sit behind the Accessibility permission, the heaviest trust request a Mac app can make, and they are the parts most likely to break across macOS releases. The clipboard shortcut costs one extra keystroke and no permissions. A clearly separated, opt-in Accessibility tier would be a reasonable contribution if people want it.
+
+**The menu items don't show up.**
+Make sure the app is in `/Applications` or `~/Applications` and has been opened once. Click **Refresh Services Menu** in the settings window, or run `/System/Library/CoreServices/pbs -update`. Also check System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services: items can be unticked there. A few apps only pick up new Services after they are relaunched.
+
+**Does it send anything anywhere?**
+No. There is no network code in the app. The only link is the GitHub button in the settings window.
+
+**Why does Copy as Markdown sometimes give me plain text?**
+The source app put only plain text on the pasteboard. Some apps do that for selections inside their own custom views. Try copying with ⌘C and using Paste as Markdown, or check what the app offers with `cam --clipboard`.
+
+## Development
+
+```
+Sources/MarkdownEngine      The converter. Pure Swift, no UI, no pasteboard side effects.
+  Model.swift               A small Markdown document model
+  HTMLToMarkdown.swift      HTML → model, via SwiftSoup
+  AttributedStringToMarkdown.swift   RTF/RTFD (NSAttributedString) → model
+  InlineNormalizer.swift    Merges, trims and hoists whitespace in inline runs
+  MarkdownSerializer.swift  Model → text, with all escaping rules
+  PasteboardReader.swift    NSPasteboard in, Markdown out
+Sources/CopyAsMarkdown      The app: Services provider, settings window, optional hotkey
+Sources/cam                 The command-line tool
+Tests/MarkdownEngineTests   Fixture pairs plus unit tests (Swift Testing)
+Packaging/Info.plist        The Services declaration lives here
+Scripts/build-app.sh        Assembles the .app from the SwiftPM build
+Scripts/service-smoke-test.swift   Drives both Services through the real pasteboard server
+```
+
+Common tasks:
+
+```bash
+swift test                               # unit and fixture tests
+UPDATE_FIXTURES=1 swift test             # rewrite expected .md files after an intentional change
+make app                                 # universal, ad-hoc signed build/Copy as Markdown.app
+make install                             # ...and install it to ~/Applications
+swift Scripts/service-smoke-test.swift   # end-to-end check of the installed Services
+```
+
+Most contributions are a new fixture pair in `Tests/MarkdownEngineTests/Fixtures` plus the engine change that makes it pass. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Releases are cut by pushing a tag that matches `VERSION`, for example `v0.1.0`. The release workflow builds, zips and publishes; if signing and notarization secrets are configured it signs and notarizes as well.
+
+## Credits
+
+- [SwiftSoup](https://github.com/scinfu/SwiftSoup) parses the HTML.
+- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) records and listens for the optional shortcut.
+
+## License
+
+[MIT](LICENSE)

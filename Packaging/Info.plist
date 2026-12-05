@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>Copy as Markdown</string>
+	<key>CFBundleExecutable</key>
+	<string>CopyAsMarkdown</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.saintpete.CopyAsMarkdown</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>CopyAsMarkdown</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@BUILD@</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<!-- No Dock icon, no menu bar presence. The app exists for its Services. -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>MIT License. https://github.com/saintpete/copy-as-markdown</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<!--
+	  The Services. macOS reads this list, shows the items in every native app's
+	  Services submenu, and launches this app on demand to handle them.
+	  NSMessage names the method on NSApp.servicesProvider (see ServiceProvider.swift).
+	  NSKeyEquivalent "M" means Shift-Command-M; people can change it in System Settings.
+	-->
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Copy as Markdown</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>copyAsMarkdown</string>
+			<key>NSPortName</key>
+			<string>CopyAsMarkdown</string>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.html</string>
+				<string>com.apple.flat-rtfd</string>
+				<string>public.rtf</string>
+				<string>public.utf8-plain-text</string>
+			</array>
+			<key>NSKeyEquivalent</key>
+			<dict>
+				<key>default</key>
+				<string>M</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Paste as Markdown</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>pasteAsMarkdown</string>
+			<key>NSPortName</key>
+			<string>CopyAsMarkdown</string>
+			<key>NSReturnTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,22 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved.lock
+
+# App bundles and release artifacts
+build/
+*.dmg
+*.zip
+
+# Xcode
+xcuserdata/
+*.xcodeproj
+DerivedData/
+
+# macOS
+.DS_Store
+
+# Signing material must never be committed
+*.p12
+*.cer
+*.provisionprofile
