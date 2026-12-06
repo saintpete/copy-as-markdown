@@ -3,7 +3,7 @@
 Right-click selected text in any Mac app and copy it as Markdown. Or paste whatever rich text is on your clipboard as Markdown. That is the whole app.
 
 - **No menu bar icon, no background process, no permissions.** It is a macOS Service. The system launches it when you pick the menu item, it converts, and it quits a minute later.
-- **Works where you copy from.** Safari, Chrome, Firefox, Mail, Notes, Pages, Word, Google Docs, GitHub, Slack in a browser: anything that puts HTML or rich text on the clipboard.
+- **Works where you copy from.** Safari, Firefox, Mail, Notes, Pages, Word: anything that hands a Service HTML or rich text. Chromium browsers (Chrome, Brave, Edge, Arc) hand Services plain text only, so there you copy with ⌘C first and use Paste as Markdown or the shortcut.
 - **GitHub-Flavored Markdown out.** Headings, bold, italic, strikethrough, links, images, inline code, fenced code blocks with language, nested lists, task lists, tables and block quotes.
 - **An optional clipboard shortcut** for apps that hide the Services menu. Still no permissions, still no icon.
 
@@ -43,9 +43,11 @@ This covers the case where the *source* app does not offer Services but the dest
 
 ### Where the menu items appear
 
-macOS shows Services in apps built on its own text system: Safari, Chrome, Firefox, Mail, Notes, Pages, TextEdit, Xcode, BBEdit, Bear, iA Writer and most Mac apps. Third-party Services always live in the **Services** submenu; only Apple's own items get the top level of the context menu.
+macOS shows Services in apps built on its own text system: Safari, Firefox, Mail, Notes, Pages, TextEdit, Xcode, BBEdit, Bear, iA Writer and most Mac apps. Third-party Services always live in the **Services** submenu; only Apple's own items get the top level of the context menu.
 
-Apps that draw their own context menus, which includes Slack, VS Code, Obsidian, Discord, Notion and most Electron apps, do not show Services when you right-click. Some of them still list Services under their application menu, and the Service shortcut works there when they do. For everything else, there is the clipboard shortcut.
+**Chromium is the special case.** Chrome, Brave, Edge, Arc and Electron apps do show a Services submenu, but Chromium's implementation hands a Service only the plain selected text ([`writeSelectionToPasteboard`](https://source.chromium.org/chromium/chromium/src/+/main:content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm) writes nothing but a string). Copy as Markdown there gives you the text with the formatting already gone. Their ordinary ⌘C does put HTML on the clipboard, so in those apps the flow is ⌘C, then **Paste as Markdown** in the destination or the clipboard shortcut. Paste as Markdown *into* a Chromium text field works normally.
+
+Apps that draw their own context menus entirely, which includes Slack, VS Code, Obsidian, Discord and Notion, do not show Services when you right-click at all. For everything else, there is the clipboard shortcut.
 
 ### The clipboard shortcut (optional)
 
@@ -121,7 +123,7 @@ If you are building a fork: macOS 26 silently hides a Service whose `Info.plist`
 No. There is no network code in the app. The only link is the GitHub button in the settings window.
 
 **Why does Copy as Markdown sometimes give me plain text?**
-The source app put only plain text on the pasteboard. Some apps do that for selections inside their own custom views. Try copying with ⌘C and using Paste as Markdown, or check what the app offers with `cam --clipboard`.
+The source app handed the Service only plain text. Every Chromium-based app does this (see above), and some Mac apps do it for selections inside custom views. Copy with ⌘C instead and use Paste as Markdown or the clipboard shortcut; `cam --clipboard` shows what the app actually put on the clipboard.
 
 ## Development
 

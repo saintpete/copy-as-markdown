@@ -27,6 +27,9 @@ struct SettingsView: View {
                 Text("Both items also live in the app's own menu under Services. Keyboard shortcuts for them are set in System Settings.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                Text("Chrome, Brave, Edge, Arc and Electron apps hand Services plain text only. There, copy with ⌘C first, then use **Paste as Markdown** where you are pasting, or the shortcut below.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                 HStack {
                     Button("Keyboard Shortcuts for Services…", action: openServicesShortcuts)
                     Button("Refresh Services Menu") { NSUpdateDynamicServices() }

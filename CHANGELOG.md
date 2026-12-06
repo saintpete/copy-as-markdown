@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Documented that Chromium-based apps (Chrome, Brave, Edge, Arc, Electron) hand Services plain text only, so Copy as Markdown there loses formatting; use ⌘C with Paste as Markdown or the clipboard shortcut instead. The settings window now says so too.
+
 ## 0.1.0
 
 Initial release.
