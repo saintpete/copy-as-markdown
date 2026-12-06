@@ -4,6 +4,8 @@
 
 Initial release.
 
+- Fixed: the Services were registered but hidden from every menu on macOS 26 because the `Info.plist` entries lacked `NSRequiredContext`. Both entries now carry an empty one, list the classic `NS*PboardType` names alongside the UTIs, and ship `ServicesMenu.strings`.
+
 - **Copy as Markdown** and **Paste as Markdown** Services for every app that shows the Services menu.
 - HTML to Markdown conversion with style awareness (Google Docs, Safari, Chrome, GitHub fragments), tables, task lists, fenced code with language detection.
 - RTF and RTFD conversion with inferred headings, lists, tables and code.

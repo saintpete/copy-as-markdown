@@ -1,6 +1,7 @@
 APP_NAME    = Copy as Markdown
 INSTALL_DIR ?= $(HOME)/Applications
 PBS         = /System/Library/CoreServices/pbs
+LSREGISTER  = /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
 .PHONY: build test app cli install uninstall clean
 
@@ -26,6 +27,9 @@ install: app
 	mkdir -p "$(INSTALL_DIR)"
 	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
 	cp -R "build/$(APP_NAME).app" "$(INSTALL_DIR)/"
+	-$(LSREGISTER) -u "$(CURDIR)/build/$(APP_NAME).app"
+	-$(LSREGISTER) -f "$(INSTALL_DIR)/$(APP_NAME).app"
+	-$(PBS) -flush
 	-$(PBS) -update
 	open "$(INSTALL_DIR)/$(APP_NAME).app"
 	@echo "Installed to $(INSTALL_DIR). Select text anywhere and look in the Services submenu."

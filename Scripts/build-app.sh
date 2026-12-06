@@ -34,6 +34,10 @@ for bundle in "$BIN_DIR"/*.bundle; do
   [ -d "$bundle" ] && cp -R "$bundle" "$APP/Contents/Resources/"
 done
 [ -f Packaging/AppIcon.icns ] && cp Packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Localized Services menu titles (ServicesMenu.strings) per language.
+for lproj in Packaging/*.lproj; do
+  [ -d "$lproj" ] && cp -R "$lproj" "$APP/Contents/Resources/"
+done
 
 echo "▸ codesign ($SIGN_IDENTITY)"
 if [ "$SIGN_IDENTITY" = "-" ]; then

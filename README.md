@@ -113,7 +113,9 @@ macOS does not let third-party apps put items there. Services is the only sancti
 Telling the right ⌘ key from the left one needs an event tap, and acting on the live selection needs synthetic keystrokes. Both sit behind the Accessibility permission, the heaviest trust request a Mac app can make, and they are the parts most likely to break across macOS releases. The clipboard shortcut costs one extra keystroke and no permissions. A clearly separated, opt-in Accessibility tier would be a reasonable contribution if people want it.
 
 **The menu items don't show up.**
-Make sure the app is in `/Applications` or `~/Applications` and has been opened once. Click **Refresh Services Menu** in the settings window, or run `/System/Library/CoreServices/pbs -update`. Also check System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services: items can be unticked there. A few apps only pick up new Services after they are relaunched.
+Make sure the app is in `/Applications` or `~/Applications` and has been opened once, then run `/System/Library/CoreServices/pbs -flush; /System/Library/CoreServices/pbs -update` (or click **Refresh Services Menu** in the settings window) and relaunch the app you are right-clicking in. Also check System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services ▸ Text: items can be unticked there. Remember that the app you are right-clicking in must show a Services submenu at all; Electron apps such as Slack, VS Code and Claude do not.
+
+If you are building a fork: macOS 26 silently hides a Service whose `Info.plist` entry has no `NSRequiredContext` key. An empty dictionary is enough, and `Packaging/Info.plist` carries one for each Service. Without it the Service is registered and even runs via `NSPerformService`, but never appears in a menu.
 
 **Does it send anything anywhere?**
 No. There is no network code in the app. The only link is the GitHub button in the settings window.

@@ -1,0 +1,3 @@
+/* Menu titles for the Services declared in Info.plist. Keys are the NSMenuItem "default" values. */
+"Copy as Markdown" = "Copy as Markdown";
+"Paste as Markdown" = "Paste as Markdown";

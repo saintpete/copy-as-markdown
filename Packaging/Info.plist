@@ -51,8 +51,24 @@
 			<string>copyAsMarkdown</string>
 			<key>NSPortName</key>
 			<string>CopyAsMarkdown</string>
+			<!--
+			  Required even though it is empty. Without an NSRequiredContext entry
+			  macOS 26 registers the Service (pbs lists it, NSPerformService runs it)
+			  but never shows it in any Services menu.
+			-->
+			<key>NSRequiredContext</key>
+			<dict/>
+			<!--
+			  Both spellings of each type are listed on purpose. Text views validate
+			  Services against the classic NS*PboardType names; without them the item
+			  is registered but never shown in a menu.
+			-->
 			<key>NSSendTypes</key>
 			<array>
+				<string>NSHTMLPboardType</string>
+				<string>NSRTFDPboardType</string>
+				<string>NSRTFPboardType</string>
+				<string>NSStringPboardType</string>
 				<string>public.html</string>
 				<string>com.apple.flat-rtfd</string>
 				<string>public.rtf</string>
@@ -74,8 +90,11 @@
 			<string>pasteAsMarkdown</string>
 			<key>NSPortName</key>
 			<string>CopyAsMarkdown</string>
+			<key>NSRequiredContext</key>
+			<dict/>
 			<key>NSReturnTypes</key>
 			<array>
+				<string>NSStringPboardType</string>
 				<string>public.utf8-plain-text</string>
 			</array>
 		</dict>
