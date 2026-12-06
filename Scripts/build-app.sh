@@ -12,6 +12,16 @@ cd "$(dirname "$0")/.."
 VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
 CONFIGURATION="${CONFIGURATION:-release}"
+# Signing identity. macOS ties privacy grants (Input Monitoring for right ⌘ + C) to the
+# app's signature, and an ad-hoc signature changes with every build, so prefer any real
+# certificate in the keychain: Developer ID for distribution, else Apple Development
+# (free with any Apple ID), else ad-hoc. Override with SIGN_IDENTITY=... or SIGN_IDENTITY=-.
+find_identity() {
+  # grep exits 1 when nothing matches; that must not trip `set -e -o pipefail`.
+  security find-identity -v -p codesigning 2>/dev/null | { grep -o "\"$1: [^\"]*\"" || true; } | head -1 | tr -d '"'
+}
+if [ -z "${SIGN_IDENTITY:-}" ]; then SIGN_IDENTITY="$(find_identity "Developer ID Application")"; fi
+if [ -z "${SIGN_IDENTITY:-}" ]; then SIGN_IDENTITY="$(find_identity "Apple Development")"; fi
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 read -r -a ARCH_FLAGS <<< "${ARCH_FLAGS:---arch arm64 --arch x86_64}"
 APP_NAME="Copy as Markdown"
@@ -40,10 +50,10 @@ for lproj in Packaging/*.lproj; do
 done
 
 echo "▸ codesign ($SIGN_IDENTITY)"
-if [ "$SIGN_IDENTITY" = "-" ]; then
-  codesign --force --deep --sign - "$APP"
-else
-  codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
-fi
+case "$SIGN_IDENTITY" in
+  -)                          codesign --force --deep --sign - "$APP" ;;
+  "Developer ID Application"*) codesign --force --deep --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP" ;;
+  *)                          codesign --force --deep --sign "$SIGN_IDENTITY" "$APP" ;;
+esac
 codesign --verify --deep --strict "$APP"
 echo "✓ $APP"
