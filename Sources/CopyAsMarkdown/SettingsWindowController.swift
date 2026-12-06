@@ -14,7 +14,11 @@ final class SettingsWindowController: NSWindowController {
     }
 
     func show() {
-        NSApp.activate()
+        // An accessory app has no Dock tile, so reopening it must put this window in front even
+        // while another app is active. Activation is cooperative on macOS 14+, so order the
+        // window front regardless and let activation follow when the system allows it.
         window?.makeKeyAndOrderFront(nil)
+        window?.orderFrontRegardless()
+        NSApp.activate()
     }
 }
