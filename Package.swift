@@ -34,6 +34,10 @@ let package = Package(
             dependencies: ["MarkdownEngine"],
             resources: [.copy("Fixtures")]
         ),
+        .testTarget(
+            name: "CopyAsMarkdownTests",
+            dependencies: ["CopyAsMarkdown"]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

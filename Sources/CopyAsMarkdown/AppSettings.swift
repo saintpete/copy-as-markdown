@@ -15,6 +15,7 @@ final class AppSettings {
 
     enum Key {
         static let hotkeyEnabled = "hotkeyEnabled"
+        static let rightCommandEnabled = "rightCommandEnabled"
         static let playSound = "playSound"
         static let bulletMarker = "bulletMarker"
         static let emphasisMarker = "emphasisMarker"
@@ -30,6 +31,7 @@ final class AppSettings {
         self.defaults = defaults
         defaults.register(defaults: [
             Key.hotkeyEnabled: false,
+            Key.rightCommandEnabled: false,
             Key.playSound: true,
             Key.bulletMarker: MarkdownOptions.BulletMarker.dash.rawValue,
             Key.emphasisMarker: MarkdownOptions.EmphasisMarker.asterisk.rawValue,
@@ -40,6 +42,10 @@ final class AppSettings {
     }
 
     var hotkeyEnabled: Bool { defaults.bool(forKey: Key.hotkeyEnabled) }
+    var rightCommandEnabled: Bool { defaults.bool(forKey: Key.rightCommandEnabled) }
+
+    /// Either keyboard feature needs a running process, so the app stays resident as a login item.
+    var isResident: Bool { hotkeyEnabled || rightCommandEnabled }
     var playSound: Bool { defaults.bool(forKey: Key.playSound) }
 
     var markdownOptions: MarkdownOptions {

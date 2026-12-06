@@ -4,8 +4,8 @@ import MarkdownEngine
 /// Lifecycle for an app that is usually not running.
 ///
 /// macOS launches it when someone picks a Service, it converts, and it quits a minute later.
-/// Only when the optional clipboard shortcut is enabled does it stay resident, as a login
-/// item with no icon. Launching it by hand (Finder, Spotlight) opens the settings window.
+/// Only when one of the optional keyboard features is enabled does it stay resident, as a
+/// login item with no icon. Launching it by hand (Finder, Spotlight) opens the settings window.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings.shared
@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self?.scheduleIdleQuit()
     }
     private lazy var hotkey = HotkeyController(converter: converter, settings: settings)
+    private lazy var rightCommand = RightCommandObserver(converter: converter, settings: settings)
     private var settingsWindow: SettingsWindowController?
     private var idleTimer: Timer?
 
@@ -29,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         registerServicesIfNeeded()
         hotkey.start()
+        rightCommand.apply()
         syncLoginItem()
 
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -54,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSettings() {
         if settingsWindow == nil {
-            let controller = SettingsWindowController()
+            let controller = SettingsWindowController(rightCommand: rightCommand)
             settingsWindow = controller
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: controller.window, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.scheduleIdleQuit(after: 1) }
@@ -79,13 +81,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func settingsDidChange() {
         hotkey.apply()
+        rightCommand.apply()
         syncLoginItem()
         scheduleIdleQuit()
     }
 
     /// Keeps the login-item registration in step with the shortcut toggle.
     private func syncLoginItem() {
-        let wanted = settings.hotkeyEnabled
+        let wanted = settings.isResident
         let status = LoginItem.status
         let registered = status == .enabled || status == .requiresApproval
         guard wanted != registered else { return }
@@ -100,7 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func scheduleIdleQuit(after delay: TimeInterval? = nil) {
         cancelIdleQuit()
-        guard !settings.hotkeyEnabled else { return }
+        guard !settings.isResident else { return }
         idleTimer = Timer.scheduledTimer(withTimeInterval: delay ?? idleTimeout, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.quitIfIdle() }
         }
@@ -112,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func quitIfIdle() {
-        guard !settings.hotkeyEnabled, settingsWindow?.window?.isVisible != true else { return }
+        guard !settings.isResident, settingsWindow?.window?.isVisible != true else { return }
         NSApp.terminate(nil)
     }
 }

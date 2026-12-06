@@ -3,9 +3,10 @@
 Right-click selected text in any Mac app and copy it as Markdown. Or paste whatever rich text is on your clipboard as Markdown. That is the whole app.
 
 - **No menu bar icon, no background process, no permissions.** It is a macOS Service. The system launches it when you pick the menu item, it converts, and it quits a minute later.
-- **Works where you copy from.** Safari, Firefox, Mail, Notes, Pages, Word: anything that hands a Service HTML or rich text. Chromium browsers (Chrome, Brave, Edge, Arc) hand Services plain text only, so there you copy with ⌘C first and use Paste as Markdown or the shortcut.
+- **Works where you copy from.** Safari, Mail, Notes, Pages, Word: anything that hands a Service HTML or rich text. Chromium browsers (Chrome, Brave, Edge, Arc) hand Services plain text only; right ⌘ + C covers them.
 - **GitHub-Flavored Markdown out.** Headings, bold, italic, strikethrough, links, images, inline code, fenced code blocks with language, nested lists, task lists, tables and block quotes.
-- **An optional clipboard shortcut** for apps that hide the Services menu. Still no permissions, still no icon.
+- **Right ⌘ + C, optionally.** Hold the right-hand Command key and press C in any app, Chrome included, and the clipboard is converted the instant the copy lands. One permission (Input Monitoring), no Accessibility, no icon.
+- **An optional clipboard shortcut** for the permission-free two-step version: ⌘C, then a shortcut.
 
 ## Install
 
@@ -37,7 +38,9 @@ The default shortcut is ⇧⌘M. Change it in System Settings ▸ Keyboard ▸ K
 
 ### Paste as Markdown
 
-Copy something rich with ⌘C as usual. Click into any text field, right-click, choose **Services ▸ Paste as Markdown**. The clipboard is converted on the way in and your clipboard itself is left exactly as it was, so you can still paste the rich version elsewhere. If the clipboard holds only plain text, it is inserted unchanged.
+Copy something rich with ⌘C as usual. Click into any text field and choose **Paste as Markdown** from the application menu's Services submenu (TextEdit ▸ Services ▸ Paste as Markdown, for example), or give it a shortcut in System Settings. The clipboard is converted on the way in and your clipboard itself is left exactly as it was, so you can still paste the rich version elsewhere. If the clipboard holds only plain text, it is inserted unchanged.
+
+It is not in the right-click menu: context menus only list Services that act on the selection, and this one acts on the clipboard.
 
 This covers the case where the *source* app does not offer Services but the destination does: copy from Slack, paste as Markdown into Bear.
 
@@ -45,9 +48,17 @@ This covers the case where the *source* app does not offer Services but the dest
 
 macOS shows Services in apps built on its own text system: Safari, Firefox, Mail, Notes, Pages, TextEdit, Xcode, BBEdit, Bear, iA Writer and most Mac apps. Third-party Services always live in the **Services** submenu; only Apple's own items get the top level of the context menu.
 
-**Chromium is the special case.** Chrome, Brave, Edge, Arc and Electron apps do show a Services submenu, but Chromium's implementation hands a Service only the plain selected text ([`writeSelectionToPasteboard`](https://source.chromium.org/chromium/chromium/src/+/main:content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm) writes nothing but a string). Copy as Markdown there gives you the text with the formatting already gone. Their ordinary ⌘C does put HTML on the clipboard, so in those apps the flow is ⌘C, then **Paste as Markdown** in the destination or the clipboard shortcut. Paste as Markdown *into* a Chromium text field works normally.
+**Chromium is the special case.** Chrome, Brave, Edge, Arc and Electron apps do show a Services submenu, but Chromium's implementation hands a Service only the plain selected text ([`writeSelectionToPasteboard`](https://source.chromium.org/chromium/chromium/src/+/main:content/app_shim_remote_cocoa/render_widget_host_view_cocoa.mm) writes nothing but a string). The menu item there gives you the text with the formatting already gone. Their ordinary ⌘C does put HTML on the clipboard, which is exactly what right ⌘ + C relies on, so that is the gesture to use in those apps. ⌘C followed by **Paste as Markdown** or the clipboard shortcut works too. Paste as Markdown *into* a Chromium text field works normally.
 
 Apps that draw their own context menus entirely, which includes Slack, VS Code, Obsidian, Discord and Notion, do not show Services when you right-click at all. For everything else, there is the clipboard shortcut.
+
+### Right ⌘ + C (optional)
+
+Open the app (Spotlight: *Copy as Markdown*) and turn on **Copy as Markdown with the right Command key**. macOS asks for the Input Monitoring permission the first time; allow the app in System Settings ▸ Privacy & Security ▸ Input Monitoring and the status line in the settings window turns green within a few seconds.
+
+From then on, hold the ⌘ key on the **right** side of the keyboard and press C. The app in front performs its own ordinary copy, exactly as if you had used the left ⌘ key, and Copy as Markdown converts the clipboard the moment it changes. Because every app's normal copy includes its rich flavor, this works in Chrome, Brave, Edge, Arc, Electron apps and anything else, with one keystroke. The left ⌘ key keeps copying normally, and a copy that only produced plain text is left alone.
+
+How it works, and why the permission is Input Monitoring rather than Accessibility: menu shortcuts only see the logical Command modifier, but every key event also carries a flag saying which physical ⌘ key is down. A listen-only event tap reads that flag. The app never sends, swallows or alters a keystroke, so it does not need to "control this computer"; it only needs to see keys, which is what Input Monitoring grants. While the feature is on, the app stays running as a login item with no icon, because something has to be listening. The C key is matched by its physical position, so on Dvorak layouts use the key in the QWERTY C position.
 
 ### The clipboard shortcut (optional)
 
@@ -82,9 +93,10 @@ defaults write com.saintpete.CopyAsMarkdown bulletMarker "*"
 
 | Key | Values | Default | Meaning |
 | --- | --- | --- | --- |
+| `rightCommandEnabled` | `true` / `false` | `false` | Convert the clipboard after a right ⌘ + C copy; needs Input Monitoring; runs as a login item |
 | `hotkeyEnabled` | `true` / `false` | `false` | Listen for the clipboard shortcut and run as a login item |
 | `KeyboardShortcuts_convertClipboard` | recorded in the window | ⌃⌥⌘M | The shortcut itself, stored by the KeyboardShortcuts package; the default is in `Sources/CopyAsMarkdown/HotkeyController.swift` |
-| `playSound` | `true` / `false` | `true` | Sound after a successful shortcut conversion |
+| `playSound` | `true` / `false` | `true` | Sound after a successful keyboard-triggered conversion |
 | `bulletMarker` | `-` `*` `+` | `-` | Bullet list marker |
 | `emphasisMarker` | `*` `_` | `*` | Italic marker |
 | `strongMarker` | `**` `__` | `**` | Bold marker |
@@ -111,8 +123,8 @@ cam --bullet '*' --emphasis _ --breaks backslash page.html
 **Why isn't it at the top level of the right-click menu?**
 macOS does not let third-party apps put items there. Services is the only sanctioned extension point for every app's context menu, and third-party Services go in the Services submenu. The upside is that nothing has to run in the background and nothing needs a permission.
 
-**Why not right ⌘ + C?**
-Telling the right ⌘ key from the left one needs an event tap, and acting on the live selection needs synthetic keystrokes. Both sit behind the Accessibility permission, the heaviest trust request a Mac app can make, and they are the parts most likely to break across macOS releases. The clipboard shortcut costs one extra keystroke and no permissions. A clearly separated, opt-in Accessibility tier would be a reasonable contribution if people want it.
+**Why does right ⌘ + C need a permission when the menu item does not?**
+The menu item is a Service: macOS delivers the selection to the app, nothing has to be running or listening. Right ⌘ + C needs a process that can see the keystroke, and seeing keystrokes is what Input Monitoring gates. It is deliberately not Accessibility: the app observes the copy you already made instead of sending keystrokes on your behalf, so it never asks to control the computer.
 
 **The menu items don't show up.**
 Make sure the app is in `/Applications` or `~/Applications` and has been opened once, then run `/System/Library/CoreServices/pbs -flush; /System/Library/CoreServices/pbs -update` (or click **Refresh Services Menu** in the settings window) and relaunch the app you are right-clicking in. Also check System Settings ▸ Keyboard ▸ Keyboard Shortcuts ▸ Services ▸ Text: items can be unticked there. Remember that the app you are right-clicking in must show a Services submenu at all; Electron apps such as Slack, VS Code and Claude do not.
@@ -122,8 +134,8 @@ If you are building a fork: macOS 26 silently hides a Service whose `Info.plist`
 **Does it send anything anywhere?**
 No. There is no network code in the app. The only link is the GitHub button in the settings window.
 
-**Why does Copy as Markdown sometimes give me plain text?**
-The source app handed the Service only plain text. Every Chromium-based app does this (see above), and some Mac apps do it for selections inside custom views. Copy with ⌘C instead and use Paste as Markdown or the clipboard shortcut; `cam --clipboard` shows what the app actually put on the clipboard.
+**Why does the menu item sometimes give me plain text?**
+The source app handed the Service only plain text. Every Chromium-based app does this (see above), and some Mac apps do it for selections inside custom views. Use right ⌘ + C there, or ⌘C followed by Paste as Markdown; `cam --clipboard` shows what the app actually put on the clipboard.
 
 ## Development
 
@@ -135,9 +147,10 @@ Sources/MarkdownEngine      The converter. Pure Swift, no UI, no pasteboard side
   InlineNormalizer.swift    Merges, trims and hoists whitespace in inline runs
   MarkdownSerializer.swift  Model → text, with all escaping rules
   PasteboardReader.swift    NSPasteboard in, Markdown out
-Sources/CopyAsMarkdown      The app: Services provider, settings window, optional hotkey
+Sources/CopyAsMarkdown      The app: Services provider, settings window, right ⌘ + C observer, optional hotkey
 Sources/cam                 The command-line tool
 Tests/MarkdownEngineTests   Fixture pairs plus unit tests (Swift Testing)
+Tests/CopyAsMarkdownTests   Key-chord matching for right ⌘ + C
 Packaging/Info.plist        The Services declaration lives here
 Scripts/build-app.sh        Assembles the .app from the SwiftPM build
 Scripts/service-smoke-test.swift   Drives both Services through the real pasteboard server

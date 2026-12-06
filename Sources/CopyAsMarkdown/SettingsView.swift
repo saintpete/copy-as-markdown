@@ -4,7 +4,10 @@ import ServiceManagement
 import SwiftUI
 
 struct SettingsView: View {
+    let rightCommand: RightCommandObserver
+
     @AppStorage(AppSettings.Key.hotkeyEnabled) private var hotkeyEnabled = false
+    @AppStorage(AppSettings.Key.rightCommandEnabled) private var rightCommandEnabled = false
     @AppStorage(AppSettings.Key.playSound) private var playSound = true
     @AppStorage(AppSettings.Key.bulletMarker) private var bulletMarker = MarkdownOptions.BulletMarker.dash.rawValue
     @AppStorage(AppSettings.Key.emphasisMarker) private var emphasisMarker = MarkdownOptions.EmphasisMarker.asterisk.rawValue
@@ -21,13 +24,10 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Right-click menu") {
-                Text("Select text in any app, right-click, and pick **Copy as Markdown** from the Services submenu. With the cursor in a text field, **Paste as Markdown** inserts the clipboard converted to Markdown.")
+                Text("Select text in any app, right-click, and pick **Copy as Markdown** from the Services submenu. **Paste as Markdown** lives in the application menu under Services and inserts the clipboard converted to Markdown.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Text("Both items also live in the app's own menu under Services. Keyboard shortcuts for them are set in System Settings.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                Text("Chrome, Brave, Edge, Arc and Electron apps hand Services plain text only. There, copy with ⌘C first, then use **Paste as Markdown** where you are pasting, or the shortcut below.")
+                Text("Chrome, Brave, Edge, Arc and Electron apps hand Services plain text only, so the menu item loses formatting there. Right ⌘ + C below does not have that problem.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 HStack {
@@ -36,16 +36,48 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Clipboard shortcut (optional)") {
+            Section("Right ⌘ + C") {
+                Toggle("Copy as Markdown with the right Command key", isOn: $rightCommandEnabled)
+                Text("Hold the ⌘ key on the right side of the keyboard and press C. The app in front copies as usual, and the clipboard is converted the moment it lands. Works in every app, including Chrome. The left ⌘ key keeps copying normally.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Text("Needs the Input Monitoring permission, which lets the app see keystrokes. It never sends keystrokes and never asks for Accessibility.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                switch rightCommand.status {
+                case .listening:
+                    Label("Listening for right ⌘ + C.", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .font(.callout)
+                case .needsPermission:
+                    HStack {
+                        Label("Waiting for Input Monitoring permission.", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .font(.callout)
+                        Spacer()
+                        Button("Open Input Monitoring…") { RightCommandObserver.openInputMonitoringSettings() }
+                    }
+                case .off:
+                    EmptyView()
+                }
+            }
+
+            Section("Clipboard shortcut") {
                 Toggle("Convert the clipboard to Markdown with a global shortcut", isOn: $hotkeyEnabled)
                 KeyboardShortcuts.Recorder("Shortcut:", name: .convertClipboard)
                     .disabled(!hotkeyEnabled)
-                Toggle("Play a sound after converting", isOn: $playSound)
-                    .disabled(!hotkeyEnabled)
-                Text("Copy with ⌘C as usual, press the shortcut, then paste anywhere. This works in apps that hide the Services menu. While it is on, Copy as Markdown stays open in the background as a login item with no icon. It never asks for the Accessibility permission.")
+                Text("The permission-free two-step version: copy with ⌘C as usual, press the shortcut, then paste anywhere.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                if hotkeyEnabled, loginItemStatus == .requiresApproval {
+            }
+
+            Section("Feedback") {
+                Toggle("Play a sound after converting", isOn: $playSound)
+                    .disabled(!hotkeyEnabled && !rightCommandEnabled)
+                Text("While either keyboard feature is on, Copy as Markdown stays open in the background as a login item with no icon.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                if (hotkeyEnabled || rightCommandEnabled), loginItemStatus == .requiresApproval {
                     HStack {
                         Text("The login item needs your approval in System Settings.")
                             .font(.callout)
@@ -92,11 +124,17 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginItemStatus = LoginItem.status
         }
-        .onChange(of: hotkeyEnabled) {
-            // The app delegate registers or removes the login item; read back the result shortly after.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                loginItemStatus = LoginItem.status
-            }
+        .onChange(of: hotkeyEnabled) { refreshLoginItemStatus() }
+        .onChange(of: rightCommandEnabled) { _, enabled in
+            if enabled { rightCommand.requestPermissionIfNeeded() }
+            refreshLoginItemStatus()
+        }
+    }
+
+    /// The app delegate registers or removes the login item; read back the result shortly after.
+    private func refreshLoginItemStatus() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            loginItemStatus = LoginItem.status
         }
     }
 
